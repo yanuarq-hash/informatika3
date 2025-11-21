@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WWII Speed Typing Test</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <h1>⚙️ WWII Speed Typing Test ⚙️</h1>
+
+  <div class="container">
+    <div id="sentence" class="fade">Tekan Enter untuk mulai mengetik...</div>
+    <textarea id="input" placeholder="Mulai mengetik di sini..." disabled></textarea>
+
+    <div class="info">
+      <div>Waktu: <span id="timer">60</span> detik</div>
+      <div class="stats">
+        <div>Kecepatan: <span id="wpm">0</span> WPM</div>
+        <div>Akurasi: <span id="accuracy">100</span>%</div>
+      </div>
+      <button id="reset">Reset</button>
+    </div>
+  </div>
+
+  <!-- POPUP HASIL -->
+  <div id="result-popup" class="popup hidden">
+    <div class="popup-content">
+      <h2>⏰ Waktu Habis!</h2>
+      <p><strong>Kecepatan:</strong> <span id="final-wpm">0</span> WPM</p>
+      <p><strong>Akurasi:</strong> <span id="final-accuracy">0</span>%</p>
+      <p><strong>Karakter Benar:</strong> <span id="final-correct">0</span></p>
+      <button id="close-popup">Tutup</button>
+    </div>
+  </div>
+
+  <footer>Made with ⚙️ by GPT & Kelompok RY</footer>
+
+  <script>
+    const sentences = [
+      "Keberanian bukan berarti tanpa rasa takut, tapi tetap maju meski takut.",
+      "Strategi menentukan kemenangan sebelum pertempuran dimulai.",
+      "Kesabaran adalah senjata paling tajam dalam menghadapi kekacauan.",
+      "Kedisiplinan menentukan arah kemenangan.",
+      "Hanya mereka yang bertahan yang akan melihat cahaya kemenangan."
+    ];
+
+    const sentenceEl = document.getElementById('sentence');
+    const inputEl = document.getElementById('input');
+    const timerEl = document.getElementById('timer');
+    const resetBtn = document.getElementById('reset');
+    const wpmEl = document.getElementById('wpm');
+    const accuracyEl = document.getElementById('accuracy');
+
+    const popup = document.getElementById('result-popup');
+    const closePopup = document.getElementById('close-popup');
+    const finalWpm = document.getElementById('final-wpm');
+    const finalAccuracy = document.getElementById('final-accuracy');
+    const finalCorrect = document.getElementById('final-correct');
+
+    let timeLeft = 60;
+    let timerInterval;
+    let isRunning = false;
+    let totalTyped = 0;
+    let correctChars = 0;
+    let currentSentence = "";
+    let totalWordsTyped = 0; // simpan total kata yg diketik
+
+    function getRandomSentence() {
+      return sentences[Math.floor(Math.random() * sentences.length)];
+    }
+
+    function displaySentence(sentence) {
+      sentenceEl.innerHTML = "";
+      sentence.split("").forEach((char) => {
+        const span = document.createElement("span");
+        span.textContent = char;
+        sentenceEl.appendChild(span);
+      });
+    }
+
+    function startTest() {
+      if (!isRunning) {
+        isRunning = true;
+        inputEl.disabled = false;
+        inputEl.focus();
+        currentSentence = getRandomSentence();
+        displaySentence(currentSentence);
+
+        timerInterval = setInterval(() => {
+          timeLeft--;
+          timerEl.textContent = timeLeft;
+
+          if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            inputEl.disabled = true;
+            showResult();
+          }
+        }, 1000);
+      }
+    }
+
+    function showResult() {
+      const wordsTyped = totalWordsTyped;
+      const wpm = Math.round((wordsTyped / 60) * 60); // fix: gunakan total 60 detik
+      const accuracy = totalTyped > 0 ? Math.round((correctChars / totalTyped) * 100) : 100;
+
+      finalWpm.textContent = wpm;
+      finalAccuracy.textContent = accuracy;
+      finalCorrect.textContent = correctChars;
+
+      popup.classList.remove("hidden");
+    }
+
+    inputEl.addEventListener("input", () => {
+      const input = inputEl.value;
+      const spans = sentenceEl.querySelectorAll("span");
+      totalTyped++;
+
+      correctChars = 0;
+      for (let i = 0; i < spans.length; i++) {
+        const char = input[i];
+        if (char == null) {
+          spans[i].classList.remove("correct", "incorrect");
+        } else if (char === spans[i].textContent) {
+          spans[i].classList.add("correct");
+          spans[i].classList.remove("incorrect");
+          correctChars++;
+        } else {
+          spans[i].classList.add("incorrect");
+          spans[i].classList.remove("correct");
+        }
+      }
+
+      const wordsTyped = input.trim().split(/\s+/).filter(Boolean).length;
+      totalWordsTyped = wordsTyped; // update total kata
+      const timeSpent = 60 - timeLeft;
+      const wpm = timeSpent > 0 ? Math.round((wordsTyped / timeSpent) * 60) : 0;
+      wpmEl.textContent = wpm;
+
+      const accuracy = totalTyped > 0 ? Math.round((correctChars / totalTyped) * 100) : 100;
+      accuracyEl.textContent = accuracy;
+    });
+
+    inputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        currentSentence = getRandomSentence();
+        displaySentence(currentSentence);
+        inputEl.value = "";
+      }
+    });
+
+    resetBtn.addEventListener("click", () => {
+      clearInterval(timerInterval);
+      timeLeft = 60;
+      timerEl.textContent = timeLeft;
+      isRunning = false;
+      totalTyped = 0;
+      correctChars = 0;
+      totalWordsTyped = 0;
+      inputEl.value = "";
+      inputEl.disabled = true;
+      wpmEl.textContent = "0";
+      accuracyEl.textContent = "100";
+      sentenceEl.textContent = "Tekan Enter untuk mulai mengetik...";
+      popup.classList.add("hidden");
+    });
+
+    closePopup.addEventListener("click", () => {
+      popup.classList.add("hidden");
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !isRunning) {
+        e.preventDefault();
+        startTest();
+      }
+    });
+  </script>
+</body>
+</html>
